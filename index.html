@@ -29,6 +29,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 4px;b
 .tabs{display:flex;gap:8px;margin-bottom:14px}.tabs button{flex:1}.tabs button.on{background:var(--acc);color:#fff}
 </style></head><body><div class="wrap">
 <h1>人教版语文报听写</h1><div class="sub">统编版 1–6 年级 · 登录后使用</div>
+<div id="jsErr" class="banner hidden" style="background:#fbeae8;border-color:#e5a49d"></div>
 <div id="demoBanner" class="banner hidden">当前是<b>本机演示模式</b>：账号只存在这台设备上。接上云端后，家长在微信里登录、你后台加成员，才能跨设备同步。</div>
 
 <section id="viewSetup" class="card hidden">
@@ -60,17 +61,17 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 4px;b
   <div id="paneDict">
     <div class="card" id="pickCard">
       <div class="row">
-        <div><label>年级</label><select id="grade"></select></div>
+        <div><label>年级</label><select id="grade"><option value="1">1 年级</option><option value="2">2 年级</option><option value="3">3 年级</option><option value="4">4 年级</option><option value="5">5 年级</option><option value="6">6 年级</option></select></div>
         <div><label>学期</label><select id="sem"><option value="1">上册</option><option value="2">下册</option></select></div>
       </div>
-      <label>课文</label><select id="lesson"></select>
+      <label>课文</label><select id="lesson"><option>词库加载中…</option></select>
       <label>抽词范围</label><select id="mode">
         <option value="lesson">只听这一课</option>
         <option value="upto">学到这一课为止（含以前）</option>
         <option value="grade">本年级及以前全部</option>
       </select>
       <label>词语数量</label><input id="count" type="number" value="20" min="1" max="100">
-      <div class="sub" id="poolInfo" style="margin-top:8px"></div>
+      <div class="sub" id="poolInfo" style="margin-top:8px">词库加载中…</div>
       <button class="primary" id="startBtn">开始听写</button>
     </div>
 
@@ -117,7 +118,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 4px;b
   </div>
 </section>
 </div>
-<script src="config.js"></script>
+<script>window.addEventListener("error",function(e){var d=document.getElementById("jsErr");if(d){d.classList.remove("hidden");d.textContent="页面出错了，请截图发给老师："+(e.message||"未知错误")}});</script>
+<script src="config.js?v=20261218"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
@@ -134,7 +136,7 @@ async function rpc(fn,args){
   if(!r.ok) throw new Error((d&&(d.message||d.hint))||("请求失败 "+r.status));
   return d;
 }
-const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},
+const LS={get(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},
           set(k,v){localStorage.setItem(k,JSON.stringify(v))}};
 async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));
   return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
@@ -163,7 +165,7 @@ const Local={
     return this.members().map(x=>{const d=all[x.phone]||{records:[],wrong:[]};return{
       phone:x.phone,name:x.name,is_admin:x.is_admin,enabled:x.enabled,created_at:x.created_at,
       record_count:d.records.length,wrong_total:d.wrong.reduce((a,w)=>a+w.times,0),
-      last_at:d.records[0]?.created_at||null}})},
+      last_at:(d.records[0]&&d.records[0].created_at)||null}})},
   async adminUpsert(token,p){const m=this.who(token);if(!m.is_admin)throw new Error("只有管理员能改成员");
     const ms=this.members();let e=ms.find(x=>x.phone===p.phone);
     if(!e){e={phone:p.phone,created_at:new Date().toISOString()};ms.push(e)}
@@ -185,7 +187,7 @@ const API=CLOUD?{
 }:Local;
 
 /* ---------- 词库与抽词 ---------- */
-async function loadWB(){if(!WB)WB=await(await fetch("wordbank.json")).json();return WB}
+async function loadWB(){if(!WB){const r=await fetch("wordbank.json?v=20261218");if(!r.ok)throw new Error("词库加载失败（"+r.status+"），请换网络刷新");WB=await r.json()}return WB}
 function lessonsOf(g,s){const b=WB.books.find(x=>x.grade===g&&x.sem===s);return b?b.lessons:[]}
 function pool(g,s,lessonIdx,mode){
   const seen=new Set(),out=[];
@@ -244,9 +246,9 @@ async function enter(s){
   session=s;me=s;LS.set("tx_login",s);
   show("viewMain");$("whoName").textContent=s.name||"";$("whoPhone").textContent=s.phone;
   $("tabAdmin").classList.toggle("hidden",!s.is_admin);
-  await loadWB();
-  $("grade").innerHTML=[1,2,3,4,5,6].map(g=>`<option value="${g}">${g} 年级</option>`).join("");
-  refreshLessons();refreshMy();if(s.is_admin)refreshMembers();
+  try{await loadWB();refreshLessons()}
+  catch(e){$("lesson").innerHTML="<option>词库没加载出来</option>";$("poolInfo").textContent=e.message}
+  refreshMy();if(s.is_admin)refreshMembers();
 }
 async function refreshMy(){
   try{const d=await API.myData(session.token);

@@ -294,7 +294,7 @@ function tab(name){
 $("grade").onchange=$("sem").onchange=refreshLessons;
 $("lesson").onchange=$("mode").onchange=refreshPool;
 $("tabDict").onclick=()=>tab("Dict");$("tabWrong").onclick=()=>tab("Wrong");$("tabAdmin").onclick=()=>tab("Admin");
-$("testVoice").onclick=()=>speak("普通话报听写，开始");
+$("testVoice").onclick=()=>speak("学校");
 $("logoutBtn").onclick=()=>{stopPlay();localStorage.removeItem("tx_login");session=null;show("viewLogin")};
 $("loginBtn").onclick=async()=>{try{enter(await API.login($("loginPhone").value.trim(),$("loginPin").value))}
   catch(e){$("loginErr").textContent=e.message}};

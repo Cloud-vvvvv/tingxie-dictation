@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>人教版语文报听写</title>
+<style>
+:root{--bg:#f4f8f3;--card:#fff;--ink:#243028;--mut:#71806f;--acc:#3e8e5a;--acc2:#e7f3ea;--bad:#c0392b;--line:#dde7dc}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink)}
+.wrap{max-width:640px;margin:0 auto;padding:16px 14px 48px}
+h1{font-size:22px;margin:8px 0 2px}.sub{color:var(--mut);font-size:13px;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:#fff}
+.row{display:flex;gap:10px}.row>*{flex:1}
+button{border:0;border-radius:12px;padding:13px 16px;font-size:16px;cursor:pointer;background:var(--acc2);color:var(--ink)}
+button.primary{background:var(--acc);color:#fff;width:100%;margin-top:16px}
+button.small{padding:8px 12px;font-size:14px}button.danger{background:#fbeae8;color:var(--bad)}
+button:disabled{opacity:.5}.hidden{display:none!important}
+.banner{background:#fff7e0;border:1px solid #eed98a;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:14px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.pinyin{font-size:44px;text-align:center;padding:38px 0 8px;letter-spacing:1px;min-height:110px}
+.prog{text-align:center;color:var(--mut);margin-bottom:18px}
+.ctl{display:flex;gap:10px}.ctl button{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 12px;font-size:15px;cursor:pointer}
+.chip.wrong{background:#fbeae8;border-color:#e5a49d;color:var(--bad);text-decoration:line-through}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin-top:8px}
+.ok{color:var(--acc);font-size:14px}
+.tabs{display:flex;gap:8px;margin-bottom:14px}.tabs button{flex:1}.tabs button.on{background:var(--acc);color:#fff}
+</style></head><body><div class="wrap">
+<h1>人教版语文报听写</h1><div class="sub">统编版 1–6 年级 · 登录后使用</div>
+<div id="demoBanner" class="banner hidden">当前是<b>本机演示模式</b>：账号只存在这台设备上。接上云端后，家长在微信里登录、你后台加成员，才能跨设备同步。</div>
+
+<section id="viewSetup" class="card hidden">
+  <b>首次使用：设置管理员</b>
+  <label>管理员手机号</label><input id="setupPhone" inputmode="tel" placeholder="你的手机号">
+  <label>管理员 PIN（至少 6 位，自己记住）</label><input id="setupPin" inputmode="numeric" type="password">
+  <button class="primary" id="setupBtn">创建管理员并登录</button><div class="err" id="setupErr"></div>
+</section>
+
+<section id="viewLogin" class="card hidden">
+  <b>登录</b>
+  <label>手机号</label><input id="loginPhone" inputmode="tel" autocomplete="username">
+  <label>PIN</label><input id="loginPin" inputmode="numeric" type="password" autocomplete="current-password">
+  <button class="primary" id="loginBtn">登录</button><div class="err" id="loginErr"></div>
+  <div class="sub" style="margin-top:10px">没有账号请联系老师开通。</div>
+</section>
+
+<section id="viewMain" class="hidden">
+  <div class="top card" style="padding:12px 16px">
+    <div><b id="whoName"></b> <span class="sub" id="whoPhone"></span></div>
+    <div><button class="small" id="testVoice">试听声音</button> <button class="small" id="logoutBtn">退出</button></div>
+  </div>
+  <div class="tabs">
+    <button id="tabDict" class="on">报听写</button>
+    <button id="tabWrong">错词本</button>
+    <button id="tabAdmin" class="hidden">管理后台</button>
+  </div>
+
+  <div id="paneDict">
+    <div class="card" id="pickCard">
+      <div class="row">
+        <div><label>年级</label><select id="grade"></select></div>
+        <div><label>学期</label><select id="sem"><option value="1">上册</option><option value="2">下册</option></select></div>
+      </div>
+      <label>课文</label><select id="lesson"></select>
+      <label>抽词范围</label><select id="mode">
+        <option value="lesson">只听这一课</option>
+        <option value="upto">学到这一课为止（含以前）</option>
+        <option value="grade">本年级及以前全部</option>
+      </select>
+      <label>词语数量</label><input id="count" type="number" value="20" min="1" max="100">
+      <div class="sub" id="poolInfo" style="margin-top:8px"></div>
+      <button class="primary" id="startBtn">开始听写</button>
+    </div>
+
+    <div class="card hidden" id="playCard">
+      <div class="pinyin" id="pinyin"></div>
+      <div class="prog" id="prog"></div>
+      <div class="ctl">
+        <button id="prevBtn">上一个</button>
+        <button id="pauseBtn">暂停</button>
+        <button id="nextBtn">下一个</button>
+      </div>
+      <button class="primary" id="finishBtn" style="background:#8a6d3b">结束并批改</button>
+    </div>
+
+    <div class="card hidden" id="gradeCard">
+      <b>批改：点一下标为写错的词</b>
+      <div class="chips" id="gradeChips" style="margin:14px 0"></div>
+      <button class="primary" id="saveBtn">保存结果</button>
+      <div class="ok" id="saveOk"></div>
+      <button id="copyBtn" style="width:100%;margin-top:10px">复制词语清单</button>
+      <button id="againBtn" style="width:100%;margin-top:10px">再来一组</button>
+    </div>
+
+    <div class="card"><b>我的记录</b><div id="myRecords" class="sub" style="margin-top:8px">加载中…</div></div>
+  </div>
+
+  <div id="paneWrong" class="hidden">
+    <div class="card"><b>错词本</b><div id="wrongList" style="margin-top:10px"></div>
+      <button class="primary" id="wrongStart">用错词专项听写</button></div>
+  </div>
+
+  <div id="paneAdmin" class="hidden">
+    <div class="card"><b>添加 / 修改成员</b>
+      <label>手机号</label><input id="mPhone" inputmode="tel">
+      <label>姓名（如：张小明妈妈）</label><input id="mName">
+      <label>PIN（新建必填；修改时留空=不改）</label><input id="mPin" inputmode="numeric">
+      <div class="row" style="margin-top:12px">
+        <label style="flex:1"><input type="checkbox" id="mEnabled" checked style="width:auto"> 启用</label>
+        <label style="flex:1"><input type="checkbox" id="mAdmin" style="width:auto"> 管理员</label>
+      </div>
+      <button class="primary" id="mSave">保存成员</button><div class="err" id="mErr"></div>
+    </div>
+    <div class="card"><b>全部成员</b><div id="memberList" style="margin-top:10px">加载中…</div></div>
+  </div>
+</section>
+</div>
+<script src="config.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const CFG=window.TINGXIE_CONFIG||{};
+const CLOUD=!!(CFG.supabaseUrl&&CFG.supabaseAnonKey);
+let WB=null, me=null, session=null, queue=[], idx=0, playing=false, timer=null, curMeta=null, wrongSet=new Set();
+
+/* ---------- 数据层：云端 RPC / 本机演示，接口一致 ---------- */
+async function rpc(fn,args){
+  const r=await fetch(CFG.supabaseUrl.replace(/\/$/,"")+"/rest/v1/rpc/"+fn,{
+    method:"POST",headers:{"Content-Type":"application/json","apikey":CFG.supabaseAnonKey},
+    body:JSON.stringify(args)});
+  const t=await r.text(); let d=null; try{d=JSON.parse(t)}catch(e){}
+  if(!r.ok) throw new Error((d&&(d.message||d.hint))||("请求失败 "+r.status));
+  return d;
+}
+const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},
+          set(k,v){localStorage.setItem(k,JSON.stringify(v))}};
+async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));
+  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+const Local={
+  members:()=>LS.get("tx_members",[]), saveMembers:m=>LS.set("tx_members",m),
+  async setup(phone,pin){const m=this.members();if(m.length)throw new Error("已设置过管理员");
+    m.push({phone,name:"管理员",pin_hash:await sha(phone+":"+pin),is_admin:true,enabled:true,created_at:new Date().toISOString()});
+    this.saveMembers(m);return this.login(phone,pin)},
+  async login(phone,pin){const m=this.members().find(x=>x.phone===phone);
+    if(!m||!m.enabled||m.pin_hash!==await sha(phone+":"+pin))throw new Error("手机号或 PIN 不对，或账号已被停用");
+    const token=Math.random().toString(36).slice(2)+Date.now();
+    const ss=LS.get("tx_sessions",{});ss[token]=phone;LS.set("tx_sessions",ss);
+    return{token,phone,name:m.name,is_admin:m.is_admin}},
+  who(token){const phone=LS.get("tx_sessions",{})[token];if(!phone)throw new Error("登录已过期，请重新登录");
+    const m=this.members().find(x=>x.phone===phone);if(!m||!m.enabled)throw new Error("账号已被停用");return m},
+  async myData(token){const m=this.who(token);const all=LS.get("tx_data",{});
+    return all[m.phone]||{records:[],wrong:[]}},
+  async saveResult(token,p){const m=this.who(token);const all=LS.get("tx_data",{});
+    const d=all[m.phone]||{records:[],wrong:[]};
+    d.records.unshift({...p,created_at:new Date().toISOString()});
+    for(const w of p.wrong_words){const e=d.wrong.find(x=>x.word===w.word);
+      e?e.times++:d.wrong.push({word:w.word,pinyin:w.pinyin,times:1})}
+    all[m.phone]=d;LS.set("tx_data",all)},
+  async adminMembers(token){const m=this.who(token);if(!m.is_admin)throw new Error("只有管理员能看");
+    const all=LS.get("tx_data",{});
+    return this.members().map(x=>{const d=all[x.phone]||{records:[],wrong:[]};return{
+      phone:x.phone,name:x.name,is_admin:x.is_admin,enabled:x.enabled,created_at:x.created_at,
+      record_count:d.records.length,wrong_total:d.wrong.reduce((a,w)=>a+w.times,0),
+      last_at:d.records[0]?.created_at||null}})},
+  async adminUpsert(token,p){const m=this.who(token);if(!m.is_admin)throw new Error("只有管理员能改成员");
+    const ms=this.members();let e=ms.find(x=>x.phone===p.phone);
+    if(!e){e={phone:p.phone,created_at:new Date().toISOString()};ms.push(e)}
+    e.name=p.name;e.is_admin=p.is_admin;e.enabled=p.enabled;
+    if(p.pin)e.pin_hash=await sha(p.phone+":"+p.pin);
+    if(!e.pin_hash)e.pin_hash=await sha(p.phone+":000000");
+    this.saveMembers(ms)},
+  async adminDelete(token,phone){const m=this.who(token);if(!m.is_admin)throw new Error("只有管理员能删成员");
+    if(phone===m.phone)throw new Error("不能删除自己");
+    this.saveMembers(this.members().filter(x=>x.phone!==phone))}
+};
+const API=CLOUD?{
+  login:(p,pin)=>rpc("dict_login",{p_phone:p,p_pin:pin}),
+  myData:t=>rpc("dict_my_data",{p_token:t}),
+  saveResult:(t,p)=>rpc("dict_save_result",{p_token:t,p}),
+  adminMembers:t=>rpc("dict_admin_members",{p_token:t}),
+  adminUpsert:(t,p)=>rpc("dict_admin_upsert",{p_token:t,p}),
+  adminDelete:(t,phone)=>rpc("dict_admin_delete",{p_token:t,p_phone:phone})
+}:Local;
+
+/* ---------- 词库与抽词 ---------- */
+async function loadWB(){if(!WB)WB=await(await fetch("wordbank.json")).json();return WB}
+function lessonsOf(g,s){const b=WB.books.find(x=>x.grade===g&&x.sem===s);return b?b.lessons:[]}
+function pool(g,s,lessonIdx,mode){
+  const seen=new Set(),out=[];
+  for(const [wi,gr,se,li] of WB.occ){
+    let ok=false;
+    if(mode==="lesson")ok=gr===g&&se===s&&li===lessonIdx;
+    else if(mode==="upto")ok=gr<g||(gr===g&&(se<s||(se===s&&li<=lessonIdx)));
+    else ok=gr<g||gr===g;
+    if(ok&&!seen.has(wi)){seen.add(wi);out.push(wi)}
+  }
+  return out;
+}
+function refreshLessons(){
+  const g=+$("grade").value,s=+$("sem").value,ls=lessonsOf(g,s);
+  $("lesson").innerHTML=ls.map((l,i)=>`<option value="${i}">${l[0]}${l[1]?" "+l[1]:""} ${l[2]||""}</option>`).join("");
+  refreshPool();
+}
+function refreshPool(){
+  if(!WB)return;
+  const n=pool(+$("grade").value,+$("sem").value,+$("lesson").value||0,$("mode").value).length;
+  $("poolInfo").textContent=`这个范围共 ${n} 个词`;
+}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+/* ---------- 播报：标准普通话女声优先，慢速，每词3遍 ---------- */
+function pickVoice(){const vs=speechSynthesis.getVoices().filter(v=>/^zh/i.test(v.lang));
+  const pref=["Xiaoxiao","晓晓","Xiaoyi","晓伊","Tingting","婷婷","Meijia","Sinji"];
+  for(const p of pref){const v=vs.find(v=>v.name.includes(p));if(v)return v}
+  return vs[0]||null}
+function speak(text){return new Promise(res=>{
+  if(!("speechSynthesis" in window)){res();return}
+  const u=new SpeechSynthesisUtterance(text);u.lang="zh-CN";u.rate=0.72;u.pitch=1;
+  const v=pickVoice();if(v)u.voice=v;u.onend=u.onerror=()=>res();
+  speechSynthesis.speak(u)})}
+const wait=ms=>new Promise(r=>{timer=setTimeout(r,ms)});
+async function playCurrent(){
+  if(!playing)return;
+  const [word,pinyin]=queue[idx];
+  $("pinyin").textContent=pinyin;
+  $("prog").textContent=`第 ${idx+1} / ${queue.length} 个`;
+  for(let k=1;k<=3&&playing;k++){
+    $("prog").textContent=`第 ${idx+1} / ${queue.length} 个 · 第 ${k}/3 遍`;
+    await speak(word); if(k<3)await wait(2000);
+  }
+  if(!playing)return;
+  await wait(6000); // 书写停留
+  if(playing&&idx<queue.length-1){idx++;playCurrent()}
+  else if(playing){playing=false;$("pauseBtn").textContent="再播一遍";$("prog").textContent="播完了，点「结束并批改」"}
+}
+function stopPlay(){playing=false;clearTimeout(timer);if("speechSynthesis" in window)speechSynthesis.cancel()}
+
+/* ---------- 界面流程 ---------- */
+function show(id){for(const v of["viewSetup","viewLogin","viewMain"])$(v).classList.toggle("hidden",v!==id)}
+async function enter(s){
+  session=s;me=s;LS.set("tx_login",s);
+  show("viewMain");$("whoName").textContent=s.name||"";$("whoPhone").textContent=s.phone;
+  $("tabAdmin").classList.toggle("hidden",!s.is_admin);
+  await loadWB();
+  $("grade").innerHTML=[1,2,3,4,5,6].map(g=>`<option value="${g}">${g} 年级</option>`).join("");
+  refreshLessons();refreshMy();if(s.is_admin)refreshMembers();
+}
+async function refreshMy(){
+  try{const d=await API.myData(session.token);
+    $("myRecords").innerHTML=d.records.length?d.records.slice(0,10).map(r=>
+      `${new Date(r.created_at).toLocaleString("zh-CN",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}
+       ${r.grade}年级${r.sem===1?"上":"下"} ${r.lesson_title||""}：${r.total}词，错${r.wrong_count}`).join("<br>"):"还没有记录";
+    $("wrongList").innerHTML=d.wrong.length?`<div class="chips">${d.wrong.map(w=>
+      `<span class="chip">${w.word} ${w.pinyin} ×${w.times}</span>`).join("")}</div>`:"错词本是空的";
+    window._wrong=d.wrong;
+  }catch(e){$("myRecords").textContent=e.message}
+}
+async function refreshMembers(){
+  try{const ms=await API.adminMembers(session.token);
+    $("memberList").innerHTML=`<table><tr><th>成员</th><th>听写</th><th>错词</th><th></th></tr>${
+      ms.map(m=>`<tr><td>${m.name||""}<br><span class="sub">${m.phone}${m.is_admin?" · 管理员":""}${m.enabled?"":" · 已停用"}</span></td>
+      <td>${m.record_count}次</td><td>${m.wrong_total}</td>
+      <td><button class="small" data-edit="${m.phone}">改</button>
+          <button class="small danger" data-del="${m.phone}">删</button></td></tr>`).join("")}</table>`;
+    window._members=ms;
+    document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{
+      const m=ms.find(x=>x.phone===b.dataset.edit);
+      $("mPhone").value=m.phone;$("mName").value=m.name||"";$("mPin").value="";
+      $("mEnabled").checked=m.enabled;$("mAdmin").checked=m.is_admin;window.scrollTo(0,0)});
+    document.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{
+      if(!confirm("删除成员 "+b.dataset.del+"？其记录一并删除"))return;
+      try{await API.adminDelete(session.token,b.dataset.del);refreshMembers()}
+      catch(e){$("mErr").textContent=e.message}});
+  }catch(e){$("memberList").textContent=e.message}
+}
+function startQueue(words,meta){
+  queue=words;idx=0;curMeta=meta;wrongSet=new Set();
+  $("pickCard").classList.add("hidden");$("gradeCard").classList.add("hidden");
+  $("playCard").classList.remove("hidden");$("pauseBtn").textContent="暂停";
+  playing=true;playCurrent();
+}
+function tab(name){
+  for(const t of["Dict","Wrong","Admin"]){
+    $("tab"+t).classList.toggle("on",t===name);
+    $("pane"+t).classList.toggle("hidden",t!==name)}
+  if(name==="Wrong"||name==="Dict")refreshMy();
+  if(name==="Admin")refreshMembers();
+}
+
+/* ---------- 事件 ---------- */
+$("grade").onchange=$("sem").onchange=refreshLessons;
+$("lesson").onchange=$("mode").onchange=refreshPool;
+$("tabDict").onclick=()=>tab("Dict");$("tabWrong").onclick=()=>tab("Wrong");$("tabAdmin").onclick=()=>tab("Admin");
+$("testVoice").onclick=()=>speak("普通话报听写，开始");
+$("logoutBtn").onclick=()=>{stopPlay();localStorage.removeItem("tx_login");session=null;show("viewLogin")};
+$("loginBtn").onclick=async()=>{try{enter(await API.login($("loginPhone").value.trim(),$("loginPin").value))}
+  catch(e){$("loginErr").textContent=e.message}};
+$("setupBtn").onclick=async()=>{
+  if($("setupPin").value.length<6){$("setupErr").textContent="PIN 至少 6 位";return}
+  try{enter(await Local.setup($("setupPhone").value.trim(),$("setupPin").value))}
+  catch(e){$("setupErr").textContent=e.message}};
+$("startBtn").onclick=()=>{
+  const g=+$("grade").value,s=+$("sem").value,li=+$("lesson").value||0;
+  const p=shuffle(pool(g,s,li,$("mode").value).slice());
+  const n=Math.min(Math.max(1,+$("count").value||20),p.length);
+  if(!n){alert("这个范围没有词，换一课试试");return}
+  const l=lessonsOf(g,s)[li]||[];
+  startQueue(p.slice(0,n).map(wi=>WB.words[wi]),
+    {grade:g,sem:s,lesson_title:`${l[0]||""}${l[1]?" "+l[1]:""} ${l[2]||""}`.trim()});
+};
+$("wrongStart").onclick=()=>{
+  const w=window._wrong||[];if(!w.length){alert("错词本是空的");return}
+  tab("Dict");startQueue(shuffle(w.slice()).map(x=>[x.word,x.pinyin]),
+    {grade:0,sem:0,lesson_title:"错词专项"});
+};
+$("pauseBtn").onclick=()=>{
+  if(playing){stopPlay();$("pauseBtn").textContent="继续播"}
+  else{playing=true;$("pauseBtn").textContent="暂停";playCurrent()}};
+$("nextBtn").onclick=()=>{if(idx<queue.length-1){stopPlay();idx++;playing=true;$("pauseBtn").textContent="暂停";playCurrent()}};
+$("prevBtn").onclick=()=>{if(idx>0){stopPlay();idx--;playing=true;$("pauseBtn").textContent="暂停";playCurrent()}};
+$("finishBtn").onclick=()=>{
+  stopPlay();$("playCard").classList.add("hidden");$("gradeCard").classList.remove("hidden");
+  $("saveOk").textContent="";$("saveBtn").disabled=false;
+  $("gradeChips").innerHTML=queue.map(([w,p],i)=>
+    `<span class="chip" data-i="${i}">${w} <span class="sub">${p}</span></span>`).join("");
+  document.querySelectorAll("#gradeChips .chip").forEach(c=>c.onclick=()=>{
+    const i=+c.dataset.i;wrongSet.has(i)?wrongSet.delete(i):wrongSet.add(i);
+    c.classList.toggle("wrong")});
+};
+$("saveBtn").onclick=async()=>{
+  const wrong=[...wrongSet].map(i=>({word:queue[i][0],pinyin:queue[i][1]}));
+  try{await API.saveResult(session.token,{...curMeta,total:queue.length,
+      wrong_count:wrong.length,
+      words:queue.map(([word,pinyin])=>({word,pinyin})),wrong_words:wrong});
+    $("saveOk").textContent=`已保存：${queue.length} 词，错 ${wrong.length} 个`;
+    $("saveBtn").disabled=true;refreshMy();
+  }catch(e){$("saveOk").textContent=e.message}};
+$("copyBtn").onclick=async()=>{
+  const t=queue.map(([w,p],i)=>`${i+1}. ${w}（${p}）`).join("\n");
+  try{await navigator.clipboard.writeText(t);$("saveOk").textContent="清单已复制"}
+  catch(e){prompt("长按复制清单",t)}};
+$("againBtn").onclick=()=>{$("gradeCard").classList.add("hidden");$("pickCard").classList.remove("hidden")};
+$("mSave").onclick=async()=>{
+  const p={phone:$("mPhone").value.trim(),name:$("mName").value.trim(),pin:$("mPin").value,
+           enabled:$("mEnabled").checked,is_admin:$("mAdmin").checked};
+  if(!p.phone){$("mErr").textContent="手机号不能为空";return}
+  try{await API.adminUpsert(session.token,p);$("mErr").textContent="";
+    $("mPhone").value=$("mName").value=$("mPin").value="";refreshMembers()}
+  catch(e){$("mErr").textContent=e.message}};
+
+/* ---------- 启动 ---------- */
+(async()=>{
+  if(!CLOUD)$("demoBanner").classList.remove("hidden");
+  if("speechSynthesis" in window)speechSynthesis.getVoices();
+  const saved=LS.get("tx_login",null);
+  if(saved&&saved.token){try{await API.myData(saved.token);enter(saved);return}catch(e){}}
+  if(!CLOUD&&Local.members().length===0)show("viewSetup");else show("viewLogin");
+})();
+</script></body></html>

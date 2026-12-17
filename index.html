@@ -218,7 +218,7 @@ function pickVoice(){const vs=speechSynthesis.getVoices().filter(v=>/^zh/i.test(
 let curAudio=null;
 function speak(text){return new Promise(res=>{
   const a=new Audio("https://fanyi.baidu.com/gettts?lan=zh&spd=3&source=web&text="+encodeURIComponent(text)");
-  curAudio=a;a.playbackRate=0.85;let done=false;const fin=()=>{if(!done){done=true;res()}};
+  curAudio=a;a.referrerPolicy="no-referrer";a.playbackRate=0.85;let done=false;const fin=()=>{if(!done){done=true;res()}};
   a.onended=fin;a.onerror=()=>{if("speechSynthesis" in window){const u=new SpeechSynthesisUtterance(text);u.lang="zh-CN";u.rate=0.72;const v=pickVoice();if(v)u.voice=v;u.onend=u.onerror=fin;speechSynthesis.speak(u);setTimeout(fin,8000)}else fin()};
   a.play().catch(()=>a.onerror());setTimeout(fin,10000)})}
 const wait=ms=>new Promise(r=>{timer=setTimeout(r,ms)});
